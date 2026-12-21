@@ -1,6 +1,7 @@
 import os
 import json
 import ssl
+import httpx
 import gradio as gr
 from dotenv import load_dotenv
 from llama_index.core import StorageContext, load_index_from_storage
@@ -17,6 +18,10 @@ load_dotenv()
 if os.getenv("ALLOW_INSECURE_SSL") == "1":
     ssl._create_default_https_context = ssl._create_unverified_context
     os.environ["PYTHONHTTPSVERIFY"] = "0"
+    # The OpenAI SDK uses its own httpx client, so the flag has to reach it too
+    OPENAI_CLIENTS = {"http_client": httpx.Client(verify=False), "async_http_client": httpx.AsyncClient(verify=False)}
+else:
+    OPENAI_CLIENTS = {}
 
 # --- הגדרת אירועים ---
 class RetrievalEvent(Event):
@@ -80,8 +85,8 @@ class RAGWorkflow(Workflow):
         return StopEvent(result=str(response))
 
 # --- טעינת מערכת ---
-embed_model = OpenAIEmbedding(model="text-embedding-3-small")
-llm = OpenAI(model="gpt-4o-mini")
+embed_model = OpenAIEmbedding(model="text-embedding-3-small", **OPENAI_CLIENTS)
+llm = OpenAI(model="gpt-4o-mini", **OPENAI_CLIENTS)
 storage_context = StorageContext.from_defaults(persist_dir="./storage")
 index = load_index_from_storage(storage_context, embed_model=embed_model)
 
@@ -90,7 +95,13 @@ async def chat_response(message, history):
     result = await workflow.run(query=message)
     return result
 
-demo = gr.ChatInterface(fn=chat_response, title="סוכן AI משולב (RAG + Extraction)")
+demo = gr.ChatInterface(
+    fn=chat_response,
+    title="סוכן AI משולב (RAG + Extraction)",
+    # Hebrew answers mix in English terms, so the chat must be right-to-left
+    chatbot=gr.Chatbot(rtl=True),
+    textbox=gr.Textbox(rtl=True, placeholder="שאלה על הפרויקט..."),
+)
 
 if __name__ == "__main__":
     print("🎨 מנסה לייצר תרשים זרימה...")

@@ -1,8 +1,8 @@
 gradio==6.14.0
-llama-index-core==0.12.52.post1
+httpx==0.29.0
+llama-index-core==0.14.26
 llama-index-embeddings-openai==0.6.0
-llama-index-llms-openai==0.4.7
-llama-index-program-openai==0.3.2
+llama-index-llms-openai==0.6.26
 llama-index-utils-workflow==0.10.1
 openai==1.109.1
 pydantic==2.13.4

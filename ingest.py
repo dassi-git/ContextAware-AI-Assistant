@@ -1,11 +1,12 @@
 import os
 import ssl
+import httpx
 import json
 from typing import List
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
-from llama_index.core import SimpleDirectoryReader, StorageContext, VectorStoreIndex
-from llama_index.program.openai import OpenAIPydanticProgram
+from llama_index.core import PromptTemplate, Settings, SimpleDirectoryReader, VectorStoreIndex
+from llama_index.embeddings.openai import OpenAIEmbedding
 from llama_index.llms.openai import OpenAI
 
 load_dotenv()
@@ -16,6 +17,13 @@ load_dotenv()
 if os.getenv("ALLOW_INSECURE_SSL") == "1":
     ssl._create_default_https_context = ssl._create_unverified_context
     os.environ["PYTHONHTTPSVERIFY"] = "0"
+    # The OpenAI SDK uses its own httpx client, so the flag has to reach it too
+    OPENAI_CLIENTS = {"http_client": httpx.Client(verify=False), "async_http_client": httpx.AsyncClient(verify=False)}
+else:
+    OPENAI_CLIENTS = {}
+
+# Same embedding model that app.py uses to query the index
+Settings.embed_model = OpenAIEmbedding(model="text-embedding-3-small", **OPENAI_CLIENTS)
 
 # --- הגדרת הסכמה (שלב ג') ---
 
@@ -34,29 +42,24 @@ class ProjectData(BaseModel):
 
 def extract_structured_data(documents):
     print("🪄 מתחיל חילוץ נתונים מובנים (Data Extraction)...")
-    llm = OpenAI(model="gpt-4o-mini")
-    
-    # הגדרת ה"תוכנית" לחילוץ
-    program = OpenAIPydanticProgram.from_defaults(
-        output_cls=ProjectData,
-        llm=llm,
-        prompt_template_str=(
-            "עבור הטקסט הבא ממסמכי הפרויקט, חלץ את כל ההחלטות (Decisions), "
-            "החוקים/הנחיות (Rules) והאזהרות (Warnings).\n"
-            "טקסט:\n{input_str}"
-        ),
-        verbose=True
+    llm = OpenAI(model="gpt-4o-mini", **OPENAI_CLIENTS)
+
+    # הגדרת התבנית לחילוץ; structured_predict מחזיר אובייקט ProjectData מוכן
+    prompt = PromptTemplate(
+        "עבור הטקסט הבא ממסמכי הפרויקט, חלץ את כל ההחלטות (Decisions), "
+        "החוקים/הנחיות (Rules) והאזהרות (Warnings).\n"
+        "טקסט:\n{input_str}"
     )
 
     all_extracted_items = []
     for doc in documents:
         print(f"📄 סורק קובץ: {doc.metadata.get('file_name')}")
         try:
-            output = program(input_str=doc.text)
+            output = llm.structured_predict(ProjectData, prompt, input_str=doc.text)
             # הוספת שם הקובץ לכל פריט
             for item in output.items:
                 item.source_file = doc.metadata.get('file_name', 'unknown')
-                all_extracted_items.append(item.dict())
+                all_extracted_items.append(item.model_dump())
         except Exception as e:
             print(f"⚠️ שגיאה בחילוץ מקובץ: {e}")
 

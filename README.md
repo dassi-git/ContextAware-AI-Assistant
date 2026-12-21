@@ -27,7 +27,7 @@ flowchart LR
     end
 ```
 
-1. **Ingestion** – `ingest.py` reads the notes, builds a vector index with OpenAI embeddings, and uses an `OpenAIPydanticProgram` to extract every **decision, rule and warning** into a typed JSON file, each tagged with the file it came from.
+1. **Ingestion** – `ingest.py` reads the notes, builds a vector index with OpenAI embeddings, and uses `structured_predict` with a Pydantic schema to extract every **decision, rule and warning** into a typed JSON file, each tagged with the file it came from.
 2. **Routing** – the workflow's `router` step checks the question for list-style keywords ("list", "decisions", "rules", "summarize" – in Hebrew). List questions are answered from the extracted JSON; everything else goes to semantic retrieval (top 5 chunks).
 3. **Generation** – the `generate` step builds a prompt for the chosen path. For semantic answers the model is told to say so when the information is not in the context, instead of guessing.
 
@@ -65,7 +65,7 @@ The sample notes are in Hebrew, so questions are too:
 
 ## Tech stack
 
-Python, LlamaIndex (Workflows, VectorStoreIndex, OpenAIPydanticProgram), OpenAI (`gpt-4o-mini`, `text-embedding-3-small`), Pydantic, Gradio.
+Python, LlamaIndex (Workflows, VectorStoreIndex, structured outputs), OpenAI (`gpt-4o-mini`, `text-embedding-3-small`), Pydantic, Gradio.
 
 ## Project structure
 
