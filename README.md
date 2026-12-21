@@ -7,7 +7,10 @@
 An AI assistant that answers questions about a software project from its working notes – the kind of files AI coding tools leave behind (`.claude/`, `.cursor/`, `.kiro/`).
 It combines **semantic search** for open questions with **structured extraction** for "list everything" questions, and routes each question to the right path.
 
-<!-- DEMO: drag a 20–40s screen recording here on github.com (ask an open question → semantic answer; ask for all decisions → structured list) -->
+<p align="center">
+  <img src="docs/demo.gif" alt="Asking an open question (semantic search) and then for all decisions (structured list)" width="900">
+</p>
+<p align="center"><sub>Demo with Hebrew and English subtitles · <a href="docs/demo.webm">sharper video (webm)</a></sub></p>
 
 ## How it works
 
