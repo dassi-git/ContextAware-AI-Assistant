@@ -8,10 +8,14 @@ from llama_index.core import SimpleDirectoryReader, StorageContext, VectorStoreI
 from llama_index.program.openai import OpenAIPydanticProgram
 from llama_index.llms.openai import OpenAI
 
-# מעקף SSL
-ssl._create_default_https_context = ssl._create_unverified_context
-os.environ["PYTHONHTTPSVERIFY"] = "0"
 load_dotenv()
+
+# Certificate checks stay on by default. On a network that inspects TLS traffic,
+# prefer pointing SSL_CERT_FILE at the network's CA certificate; setting
+# ALLOW_INSECURE_SSL=1 turns verification off for local development only.
+if os.getenv("ALLOW_INSECURE_SSL") == "1":
+    ssl._create_default_https_context = ssl._create_unverified_context
+    os.environ["PYTHONHTTPSVERIFY"] = "0"
 
 # --- הגדרת הסכמה (שלב ג') ---
 

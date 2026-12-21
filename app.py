@@ -9,9 +9,14 @@ from llama_index.embeddings.openai import OpenAIEmbedding
 from llama_index.llms.openai import OpenAI
 from llama_index.utils.workflow import draw_all_possible_flows
 
-ssl._create_default_https_context = ssl._create_unverified_context
-os.environ["PYTHONHTTPSVERIFY"] = "0"
 load_dotenv()
+
+# Certificate checks stay on by default. On a network that inspects TLS traffic,
+# prefer pointing SSL_CERT_FILE at the network's CA certificate; setting
+# ALLOW_INSECURE_SSL=1 turns verification off for local development only.
+if os.getenv("ALLOW_INSECURE_SSL") == "1":
+    ssl._create_default_https_context = ssl._create_unverified_context
+    os.environ["PYTHONHTTPSVERIFY"] = "0"
 
 # --- הגדרת אירועים ---
 class RetrievalEvent(Event):
@@ -44,7 +49,7 @@ class RAGWorkflow(Workflow):
                     data = json.load(f)
                 context = json.dumps(data, ensure_ascii=False, indent=2)
                 return RetrievalEvent(context=context, query=query, is_structured=True)
-            except:
+            except (FileNotFoundError, json.JSONDecodeError):
                 print("⚠️ קובץ JSON לא נמצא, עובר לחיפוש סמנטי")
 
         # חיפוש סמנטי רגיל (שלב א'+ב')
